@@ -4,6 +4,9 @@
 // Deterministic: no clock (block_time comes from events), no randomness.
 import { runBot, type OrderInput } from './vendor/makefun-bot.ts';
 
+// Strategy parameters (values unchanged from backtest): window/minNet/minUp gate momentum,
+// minRq/maxRq bound curve maturity, initial/add/stake size pyramiding, stop/trail/takeProfit
+// and maxHold control exits, cooldown/maxMain/maxExposure cap concurrent risk.
 const P = {"window": 36, "minNet": 1.2, "minUp": 0.07, "maxUp": 0.65, "minRq": 5, "maxRq": 45, "minAge": 450, "initial": 0.07, "add": 0.1, "stake": 0.4, "stop": 0.085, "trail": 0.13, "takeProfit": 0.45, "maxHold": 550, "cooldown": 220, "maxMain": 4, "maxExposure": 1.6};
 interface Trade { slot:number; buy:boolean; sol:number; user:string; price:number }
 interface Tape { created:number|null; trades:Trade[]; entries:number; lastExit:number }
@@ -14,7 +17,8 @@ const roundTripped = new Set<string>();
 let firstTime: number|null = null;
 let probePending: string|null = null;
 
-const priceOf = (vq:bigint, vt:bigint) => vt>0n ? Number(vq)/Number(vt) : 0;
+// Guard: return 0 for empty/invalid reserves so callers never divide by zero or see NaN prices.
+const priceOf = (vq:bigint, vt:bigint) => vt>0n && vq>=0n ? Number(vq)/Number(vt) : 0;
 
 await runBot({
   onBatch(state, batch) {
